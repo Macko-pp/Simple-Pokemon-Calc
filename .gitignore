@@ -58,3 +58,4 @@ dkms.conf
 .DS_Store
 test_expo
 expo
+.vscode/
