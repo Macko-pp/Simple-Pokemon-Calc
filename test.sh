@@ -20,7 +20,7 @@
 #   ./test.sh              -> tests expo:1.0
 #   ./test.sh expo:1.1     -> tests expo:1.1
 # (The pipeline in ci.yml uses this: ./test.sh expo:1.0)
-IMAGE="${1:-expo:1.0}"
+IMAGE="${1:-pokecalc:1.0}"
 
 # A flag we use to remember if something went wrong.
 # 0 = nothing failed so far, 1 = at least one test failed.
@@ -80,16 +80,18 @@ check_fails() {
 # ---------------------------------------------------------------
 
 # Normal case: the calculation must be right.
-check "2 10"   "2 ^ 10 = 1024"
+check "Ceruledge Armarouge 90 Fire Physical"   "Ceruledge Dealt 25.7% (72) of Armarouge's Effective HP (280)"
 
 # Edge cases: unusual but valid inputs.
-check "5 0"    "5 ^ 0 = 1"        # anything to the power 0 is 1
-check "2 -1"   "2 ^ -1 = 0.5"     # a negative exponent means 1 / 2
-check "9 0.5"  "9 ^ 0.5 = 3"      # an exponent of 0.5 is the square root
+check "Ceruledge Bidoof 110 Ghost Physical"    "Ceruledge Dealt 0.0% (0) of Bidoof's Effective HP (228)"        # Normal is immune to Ghost
+check "Gardevoir Kingambit 90 Psychic Special"   "Gardevoir Dealt 0.0% (0) of Kingambit's Effective HP (310)"     # Dark is immune to Psychic
+check "Happiny Shedinja 1 Fire Physical"  "Happiny Dealt 400.0% (4) of Shedinja's Effective HP (1)"      # Shedinja always has 1 hp no matter what
 
 # Error cases: the program must refuse these.
-check_fails "abc 2"      # "abc" is not a number
-check_fails "-8 0.5"     # the square root of -8 is not a real number
+check_fails "YourMom Armarouge 90 Fire Physical"      # "YourMom" is not a pokemon
+check_fails "Ceruledge Armarouge lmao Fire Physical"     # "lmao" is not a positive number
+check_fails "Ceruledge Armarouge 90 lol Physical"     # "lol" is not a valid type
+check_fails "Ceruledge Armarouge 90 lol 69"     # "69" is not a valid move category
 
 # ---------------------------------------------------------------
 # The summary

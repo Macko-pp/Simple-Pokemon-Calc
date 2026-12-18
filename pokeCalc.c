@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <errno.h>
+#include <limits.h>
 #include "csvparser.h"
 
 #define CSV_FILE_PATH "pokedex.csv"
@@ -78,6 +80,10 @@ float get_effectiveness(const char *move_type, const char *def_type1, const char
 // Effective HP with IV = 0, EV = 0:
 // floor(((2 * Base + IV + floor(EV / 4)) * Level) / 100) + Level + 10
 int calculate_effective_hp(int base_hp, int level) {
+    if (base_hp == 1) {
+        return 1;
+    }
+
     int iv = 0;
     int ev = 0;
     int ev_term = ev / 4;
@@ -183,8 +189,34 @@ int lookup_pokemon(const char *csv_path, const char *target_name, PokemonData *o
     return found;
 }
 
+static int parse_positive_int(const char *str, int *out_val)
+{
+    if (str == NULL || *str == '\0')
+        return 0;
+
+    char *endptr = NULL;
+    errno = 0;
+    long val = strtol(str, &endptr, 10);
+
+    if (errno != 0 || endptr == str || *endptr != '\0')
+        return 0;
+    if (val <= 0 || val > INT_MAX)
+        return 0;
+
+    *out_val = (int)val;
+    return 1;
+}
+
+static int is_valid_category(const char *category)
+{
+    return strcasecmp(category, "Physical") == 0 ||
+           strcasecmp(category, "Special") == 0 ||
+           strcasecmp(category, "Status") == 0;
+}
+
 int main(int argc, char *argv[]) {
-    if (argc != 6) {
+    if (argc != 6)
+    {
         fprintf(stderr, "Usage: %s <pokemon1_name> <pokemon2_name> <move_bp> <move_type> <move_category>\n", argv[0]);
         fprintf(stderr, "Example: %s Charizard Blastoise 80 Fire Special\n", argv[0]);
         return 1;
@@ -192,9 +224,30 @@ int main(int argc, char *argv[]) {
 
     const char *p1_name = argv[1];
     const char *p2_name = argv[2];
-    int move_power = atoi(argv[3]);
+    int move_power = 0;
     const char *move_type = argv[4];
     const char *move_category = argv[5];
+
+    if (p1_name[0] == '\0' || p2_name[0] == '\0')
+    {
+        fprintf(stderr, "Error: Pokémon names cannot be empty.\n");
+        return 1;
+    }
+    if (!parse_positive_int(argv[3], &move_power))
+    {
+        fprintf(stderr, "Error: Invalid move BP '%s'. Must be a positive integer.\n", argv[3]);
+        return 1;
+    }
+    if (get_type_index(move_type) == -1 || strcmp(move_type, "None") == 0)
+    {
+        fprintf(stderr, "Error: Invalid move type '%s'.\n", move_type);
+        return 1;
+    }
+    if (!is_valid_category(move_category))
+    {
+        fprintf(stderr, "Error: Invalid move category '%s'. Use Physical, Special, or Status.\n", move_category);
+        return 1;
+    }
 
     PokemonData p1, p2;
     if (!lookup_pokemon(CSV_FILE_PATH, p1_name, &p1)) {
@@ -237,22 +290,23 @@ int main(int argc, char *argv[]) {
 
     float hp_percent = calculate_hp_percentage(damage, p2_eff_hp);
 
-    printf("--- Battle Setup (Level %d, 0 IV/EV, Neutral Nature) ---\n", level);
-    printf("Attacker: %s (%s / %s)\n", p1.name, p1.type1, p1.type2);
-    printf("Defender: %s (%s / %s)\n", p2.name, p2.type1, p2.type2);
-    printf("Move: %d BP | %s | %s\n", move_power, move_type, move_category);
+    // printf("--- Battle Setup (Level %d, 0 IV/EV, Neutral Nature) ---\n", level);
+    // printf("Attacker: %s (%s / %s)\n", p1.name, p1.type1, p1.type2);
+    // printf("Defender: %s (%s / %s)\n", p2.name, p2.type1, p2.type2);
+    
+    // printf("\n--- Effective Stats ---\n");
+    // printf("%s: HP %d | Atk %d | Def %d | SpA %d | SpD %d | Spe %d\n",
+    //     p1.name, p1_eff_hp, p1_eff_atk, p1_eff_def, p1_eff_spa, p1_eff_spd, p1_eff_spe);
+    // printf("%s: HP %d | Atk %d | Def %d | SpA %d | SpD %d | Spe %d\n",
+    //     p2.name, p2_eff_hp, p2_eff_atk, p2_eff_def, p2_eff_spa, p2_eff_spd, p2_eff_spe);
+            
+    // printf("\n--- Result ---\n");
+    // printf("Move: %d BP | %s | %s\n", move_power, move_type, move_category);
+    // printf("Type Effectiveness: %.2fx\n", effectiveness);
+    // printf("STAB: %.2fx\n", stab);
 
-    printf("\n--- Effective Stats ---\n");
-    printf("%s: HP %d | Atk %d | Def %d | SpA %d | SpD %d | Spe %d\n",
-           p1.name, p1_eff_hp, p1_eff_atk, p1_eff_def, p1_eff_spa, p1_eff_spd, p1_eff_spe);
-    printf("%s: HP %d | Atk %d | Def %d | SpA %d | SpD %d | Spe %d\n",
-           p2.name, p2_eff_hp, p2_eff_atk, p2_eff_def, p2_eff_spa, p2_eff_spd, p2_eff_spe);
-
-    printf("\n--- Result ---\n");
-    printf("Type Effectiveness: %.2fx\n", effectiveness);
-    printf("STAB: %.2fx\n", stab);
-    printf("Damage Dealt: %.1f%% of %s's Effective HP (%d)\n",
-           hp_percent, p2.name, damage);
+    printf("%s Dealt %.1f%% (%d) of %s's Effective HP (%d)\n",
+           p1.name, hp_percent, damage, p2.name, p2_eff_hp);
 
     return 0;
 }

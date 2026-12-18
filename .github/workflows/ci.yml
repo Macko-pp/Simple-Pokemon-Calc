@@ -49,7 +49,7 @@ jobs:
           # (without this, Buildx would build it and then discard it)
           load: true
           # Name and tag the image, same as: docker build -t expo:1.0 .
-          tags: expo:1.0
+          tags: pokecalc:1.0
 
       - name: Run test script
         # The | lets you write several commands on separate lines
@@ -58,12 +58,12 @@ jobs:
           chmod +x test.sh
           # Run the tests, show output on screen AND save it to a file
           # (tee does both). Note: the pipeline fails if test.sh exits with an error
-          ./test.sh expo:1.0 | tee test-results.txt
+          ./test.sh pokecalc:1.0 | tee test-results.txt
 
       - name: Save image for the next job
         # Export the image to a .tar file. Jobs run on separate VMs,
         # so the next job can't see this image unless we pass it as a file
-        run: docker save expo:1.0 -o expo-image.tar
+        run: docker save pokecalc:1.0 -o pokecalc-image.tar
 
       - name: Upload test results and image
         # Stores files on GitHub so you can download them or reuse them
@@ -74,7 +74,7 @@ jobs:
           # Files to include in the artifact
           path: |
             test-results.txt
-            expo-image.tar
+            pokecalc-image.tar
 
   # Job 3: test Kubernetes (good Job, failing Job, CronJob)
   kubernetes-test:
@@ -96,9 +96,9 @@ jobs:
       - name: Load image into minikube
         run: |
           # Put the image back into this VM's Docker from the .tar file
-          docker load -i expo-image.tar
+          docker load -i pokecalc-image.tar
           # Copy it into Minikube so Kubernetes can use it
-          minikube image load expo:1.0
+          minikube image load pokecalc:1.0
 
       - name: Run the good Job (must succeed)
         run: |
@@ -106,24 +106,15 @@ jobs:
           kubectl apply -f Job.yaml
           # Wait up to 60 seconds for it to finish successfully.
           # If it doesn't, this step fails and so does the pipeline
-          kubectl wait --for=condition=complete job/expo-job --timeout=60s
+          kubectl wait --for=condition=complete job/pokecalc-job --timeout=60s
           # Print the program's output into the pipeline log
-          kubectl logs job/expo-job
-
-      - name: Run the bad Job (must fail)
-        run: |
-          kubectl apply -f Job-bad.yaml
-          # Here the test passes when the Job FAILS: wait for the "failed" condition.
-          # If it somehow succeeds, the wait times out and this step fails
-          kubectl wait --for=condition=failed job/expo-bad-job --timeout=60s
-          # Show the error message. "|| true" means: ignore any error from this command
-          kubectl logs job/expo-bad-job || true
+          kubectl logs job/pokecalc-job
 
       - name: Check the CronJob is created
         run: |
           kubectl apply -f CronJob.yaml
           # Confirms the CronJob exists. It doesn't wait for it to fire
-          kubectl get cronjob expo-cron
+          kubectl get cronjob pokecalc-cron
 
   # Job 4: publish only from main
   publish:
@@ -164,9 +155,9 @@ jobs:
           #   ghcr.io/${{ github.repository_owner }}/expo:latest
           #   ghcr.io/${{ github.repository_owner }}/expo:${{ github.sha }}
           tags: |
-            ghcr.io/macko-pp/expo:1.0
-            ghcr.io/macko-pp/expo:latest
-            ghcr.io/macko-pp/expo:${{ github.sha }}
+            ghcr.io/macko-pp/pokecalc:1.0
+            ghcr.io/macko-pp/pokecalc:latest
+            ghcr.io/macko-pp/pokecalc:${{ github.sha }}
           # tags: |
           #   ghcr.io/habits-lab-mmacedo/expo:1.0
           #   ghcr.io/habits-lab-mmacedo/expo:latest

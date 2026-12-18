@@ -6,10 +6,10 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   # The name you use in commands, e.g. kubectl logs job/expo-job
-  name: expo-job
+  name: pokecalc-job
   # Labels are tags for finding and grouping objects (kubectl get jobs -l app=expo)
   labels:
-    app: expo
+    app: pokecalc
 spec:
   # How many times to retry after a failure. 0 = no retries,
   # so a failing Job shows "Failed" right away
@@ -28,14 +28,14 @@ spec:
         runAsUser: 65534
       containers:
       # The container's name inside the Pod
-      - name: expo-application
+      - name: pokecalc-application
         # The image to run (the one loaded with: minikube image load expo:1.0)
-        image: expo:1.0
+        image: pokecalc:1.0
         # Use the local image if it exists, only pull from a registry if it doesn't
         imagePullPolicy: IfNotPresent
         # Arguments passed to /expo (the ENTRYPOINT): base 2, exponent 10
         # Expected output: 2 ^ 10 = 1024
-        args: ["2", "10"]
+        args: ["Ceruledge", "Armarouge", "90", "Fire", "Physical"]
         # CPU and memory settings
         resources:
           # Hard ceiling: the container cannot go above this
